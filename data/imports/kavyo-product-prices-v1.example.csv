@@ -1,0 +1,2 @@
+source_record_id,data_type,product_id,external_product_key,product_name,brand,quantity_value,quantity_unit,barcode,store_id,regular_price,sale_price,observed_at,source_url
+DEMO-RICE-001-A,SYNTHETIC,,DEMO-RICE-001,Kavyo Demo Rice Variety 001,Kavyo Demo,500,g,,00000000-0000-4000-8000-000000000001,3.49,,2026-11-28T18:00:00Z,
