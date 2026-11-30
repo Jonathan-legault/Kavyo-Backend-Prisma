@@ -3,6 +3,7 @@
  * No raw offers, staged rows, price observations or old Product attributes are modified.
  */
 import 'dotenv/config';
+import { assertIngestionTarget, assertConnectedIngestionDb } from './lib/ingestion-target.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -47,13 +48,11 @@ const evidenceId = (v: Prisma.JsonValue | null): string | null => {
 
 async function main() {
   if (!process.env.DATABASE_URL) throw Error('DATABASE_URL missing');
-  const url = new URL(process.env.DATABASE_URL);
-  if (!['/kavyo_phase_b_test','/kavyo_install_test','/kavyo_dev'].includes(url.pathname) || !['localhost', '127.0.0.1'].includes(url.hostname))
-    throw Error('SAFETY STOP: only approved local Kavyo databases are permitted');
+  const ingestionTarget = assertIngestionTarget(process.env.DATABASE_URL!);
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     const db = await prisma.$queryRaw<Array<{ db: string }>>`SELECT current_database() AS db`;
-    if (!['kavyo_phase_b_test','kavyo_install_test','kavyo_dev'].includes(db[0]?.db ?? '')) throw Error('SAFETY STOP: wrong database');
+    assertConnectedIngestionDb(db[0]?.db ?? '', ingestionTarget);
     const source = await prisma.sourceSystem.findUnique({ where: { name: SOURCE_NAME }, select: { id: true } });
     if (!source) throw Error('Missing FLIPP_FLYERS SourceSystem');
     const before = {
