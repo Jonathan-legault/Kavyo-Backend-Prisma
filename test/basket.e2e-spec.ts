@@ -104,6 +104,12 @@ describe('Basket comparison (e2e)', () => {
       .expect(401);
   });
 
+  it('rejects listing baskets without authentication', async () => {
+    await request(app.getHttpServer())
+      .get('/baskets')
+      .expect(401);
+  });
+
   it('rejects reading a basket without authentication', async () => {
     await request(app.getHttpServer())
       .get(`/baskets/${basketId}`)
@@ -126,6 +132,24 @@ describe('Basket comparison (e2e)', () => {
     });
 
     expect(storedBasket?.userId).toBe(userId);
+  });
+
+  it('lists baskets belonging to the authenticated user', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/baskets')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(Array.isArray(response.body)).toBe(true);
+
+    const savedBasket = response.body.find(
+      (basket: { id: string }) => basket.id === basketId,
+    );
+
+    expect(savedBasket).toBeDefined();
+    expect(savedBasket.itemCount).toBe(PRODUCT_IDS.length);
+    expect(savedBasket.items).toHaveLength(PRODUCT_IDS.length);
+    expect(savedBasket.postalCode).toBe('T3M1T4');
   });
 
   it('compares a persisted basket with travel cost included', async () => {
@@ -294,6 +318,13 @@ describe('Basket comparison (e2e)', () => {
       .expect(200);
 
     const otherToken = loginResponse.body.accessToken;
+
+    const listResponse = await request(app.getHttpServer())
+      .get('/baskets')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(200);
+
+    expect(listResponse.body).toEqual([]);
 
     await request(app.getHttpServer())
       .get(`/baskets/${basketId}`)
