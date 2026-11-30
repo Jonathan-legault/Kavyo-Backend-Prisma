@@ -6,6 +6,7 @@
  * --reprocess permits refreshing derived fields on existing staged source identities.
  */
 import 'dotenv/config';
+import { assertIngestionTarget, assertConnectedIngestionDb } from './lib/ingestion-target.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join, basename } from 'node:path';
@@ -127,16 +128,14 @@ function prepare(r:RecordRow,observedAt:Date):Candidate {
 
 async function main(){
   if(!process.env.DATABASE_URL) throw Error('DATABASE_URL missing');
-  const u=new URL(process.env.DATABASE_URL);
-  if(!['localhost','127.0.0.1'].includes(u.hostname) || !['/kavyo_phase_b_test','/kavyo_install_test','/kavyo_dev'].includes(u.pathname))
-    throw Error('SAFETY STOP: only approved local Kavyo databases is permitted');
+  const ingestionTarget = assertIngestionTarget(process.env.DATABASE_URL!);
   const {records,observedAt}=loadCapture();
   // Verify ALL source details before opening a write path.
   const prepared=records.map(r=>prepare(r,observedAt));
   const prisma=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
   try {
     const db=await prisma.$queryRaw<Array<{db:string}>>`SELECT current_database() AS db`;
-    if(!['kavyo_phase_b_test','kavyo_install_test','kavyo_dev'].includes(db[0]?.db ?? '')) throw Error('SAFETY STOP: database identity mismatch');
+    assertConnectedIngestionDb(db[0]?.db ?? '', ingestionTarget);
     const source=await prisma.sourceSystem.findUnique({where:{name:'FLIPP_FLYERS'},select:{id:true}});
     const knownFlyers=source ? await prisma.flyer.findMany({where:{sourceSystemId:source.id},select:{id:true,externalId:true}}):[];
     const dbFlyerIds=new Map(knownFlyers.map(f=>[f.externalId,f.id]));

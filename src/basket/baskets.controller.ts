@@ -28,7 +28,7 @@ export class BasketsController {
   constructor(
     private readonly basketsService: BasketsService,
     private readonly comparisonService: BasketComparisonService,
-  ) {}
+  ) { }
 
   @Post()
   create(
@@ -36,6 +36,11 @@ export class BasketsController {
     @Body() dto: CreateBasketDto,
   ) {
     return this.basketsService.create(req.user.sub, dto);
+  }
+
+  @Get()
+  findAll(@Req() req: AuthenticatedRequest) {
+    return this.basketsService.findAll(req.user.sub);
   }
 
   @Get(":id")

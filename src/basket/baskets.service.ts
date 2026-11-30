@@ -37,7 +37,7 @@ export class BasketsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly postalCodeService: PostalCodeService,
-  ) {}
+  ) { }
 
   async create(userId: string, dto: CreateBasketDto) {
     const postalCode = dto.postalCode
@@ -54,6 +54,16 @@ export class BasketsService {
     });
 
     return this.toBasketResponse(basket);
+  }
+
+  async findAll(userId: string) {
+    const baskets = await this.prisma.basket.findMany({
+      where: { userId },
+      include: basketInclude,
+      orderBy: { updatedAt: "desc" },
+    });
+
+    return baskets.map((basket) => this.toBasketResponse(basket));
   }
 
   async findOne(userId: string, basketId: string) {
